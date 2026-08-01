@@ -1,0 +1,516 @@
+Let me check what all pages and files exist now so I give you a perfectly accurate deployment guide.Good. I have everything I need. Here is the complete, exact, step-by-step guide — nothing skipped.
+
+---
+
+# Complete Deployment Guide — Render + MongoDB Atlas
+
+You will end up with 3 live URLs:
+- **Frontend** → `https://fake-job-detector.onrender.com`
+- **Backend API** → `https://fake-job-detector-api.onrender.com`
+- **Database** → MongoDB Atlas (cloud, no URL needed)
+
+---
+
+## PHASE 1 — Prepare Your Project Files
+
+### Step 1 — Add all new pages to your project
+
+Before pushing to GitHub, make sure all the pages you built are in the right folders. Your `frontend/src/app/` folder should look exactly like this:
+
+```
+frontend/src/app/
+├── page.tsx               ← Home (already exists)
+├── layout.tsx             ← Root layout (already exists)
+├── globals.css            ← Styles (already exists)
+├── not-found.tsx          ← 404 (already exists)
+├── about/
+│   └── page.tsx           ← About page
+├── features/
+│   └── page.tsx           ← Features page
+├── faq/
+│   └── page.tsx           ← FAQ page
+├── contact/
+│   └── page.tsx           ← Contact page
+├── (auth)/
+│   ├── login/
+│   │   └── page.tsx
+│   └── register/
+│       └── page.tsx
+└── (dashboard)/
+    ├── dashboard/
+    │   └── page.tsx
+    ├── analyze/
+    │   └── page.tsx
+    ├── result/
+    │   └── [id]/
+    │       └── page.tsx
+    ├── history/
+    │   └── page.tsx
+    ├── profile/
+    │   └── page.tsx
+    ├── settings/
+    │   └── page.tsx
+    └── admin/
+        └── page.tsx
+```
+
+Copy every `page.tsx` file I gave you into its correct folder right now before continuing.
+
+---
+
+### Step 2 — Create a `render.yaml` file in your backend folder
+
+Open your project, go to `backend/` and create a new file called `render.yaml`. Paste this exactly:
+
+```yaml
+services:
+  - type: web
+    name: fake-job-detector-api
+    env: python
+    region: oregon
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt && python -m nltk.downloader stopwords wordnet punkt omw-1.4
+    startCommand: gunicorn --bind 0.0.0.0:$PORT --workers 2 --timeout 120 run:app
+    envVars:
+      - key: FLASK_ENV
+        value: production
+      - key: PYTHON_VERSION
+        value: 3.11.0
+```
+
+---
+
+### Step 3 — Train your ML model locally RIGHT NOW
+
+This must be done on your own computer before anything else. Open a terminal:
+
+```bash
+cd fake-job-detector/ml
+
+python -m venv venv
+
+# Windows:
+venv\Scripts\activate
+
+# Mac/Linux:
+source venv/bin/activate
+
+pip install pandas numpy scikit-learn nltk joblib tqdm
+
+python -c "import nltk; nltk.download('stopwords'); nltk.download('wordnet'); nltk.download('punkt'); nltk.download('omw-1.4')"
+
+python scripts/train.py --data data/fake_job_postings.csv
+```
+
+Wait for it to finish — takes 3–10 minutes. When done you will see:
+```
+ml/models/best_model.joblib
+ml/models/tfidf_vectorizer.joblib
+ml/models/metrics.json
+```
+
+---
+
+### Step 4 — Add model files to Git (very important)
+
+Open your `.gitignore` file in the root of the project and find these two lines and put a `#` in front of them:
+
+```
+# ml/models/*.joblib
+# ml/models/*.pkl
+```
+
+Save the file.
+
+---
+
+### Step 5 — Create a `.env` file for your backend
+
+Inside `backend/` create a file called `.env` — do NOT commit this to GitHub. You will enter these values manually on Render later. Just make sure your `backend/.gitignore` has `.env` in it (it already does from the original code).
+
+---
+
+## PHASE 2 — Push to GitHub
+
+### Step 6 — Create a GitHub account if you don't have one
+
+Go to [github.com](https://github.com) → Sign up → Verify your email.
+
+---
+
+### Step 7 — Install Git if not installed
+
+Open a terminal and type:
+```bash
+git --version
+```
+
+If you see a version number, Git is installed. If not, download it from [git-scm.com](https://git-scm.com/downloads) and install it.
+
+---
+
+### Step 8 — Create a new repository on GitHub
+
+1. Go to [github.com](https://github.com)
+2. Click the **+** icon top right → **New repository**
+3. Name it: `fake-job-detector`
+4. Set it to **Public**
+5. Do NOT tick "Add README" or anything else
+6. Click **Create repository**
+7. Copy the URL shown — it looks like: `https://github.com/YourUsername/fake-job-detector.git`
+
+---
+
+### Step 9 — Push your entire project to GitHub
+
+Open a terminal, go to the ROOT of your project (the `fake-job-detector/` folder):
+
+```bash
+cd fake-job-detector
+
+git init
+
+git add .
+
+git commit -m "Initial commit - full project with ML models"
+
+git branch -M main
+
+git remote add origin https://github.com/YourUsername/fake-job-detector.git
+
+git push -u origin main
+```
+
+When it asks for username and password — use your GitHub username and a **Personal Access Token** (not your password). To create a token:
+- Go to GitHub → Settings → Developer settings → Personal access tokens → Tokens (classic) → Generate new token → tick `repo` → Generate → Copy it → paste it as your password in the terminal.
+
+Wait for the push to finish. Go to your GitHub repo page and confirm all files are there including `ml/models/best_model.joblib`.
+
+---
+
+## PHASE 3 — MongoDB Atlas (Free Database)
+
+### Step 10 — Create MongoDB Atlas account
+
+1. Go to [mongodb.com/cloud/atlas](https://www.mongodb.com/cloud/atlas/register)
+2. Sign up with your email
+3. Verify your email
+
+---
+
+### Step 11 — Create a free cluster
+
+1. Click **Build a Database**
+2. Choose **M0 Free** tier
+3. Provider: **AWS**
+4. Region: pick the closest one to you (Singapore or Mumbai for Pakistan)
+5. Cluster name: `fake-job-detector`
+6. Click **Create**
+
+---
+
+### Step 12 — Create a database user
+
+1. In the left menu click **Security → Database Access**
+2. Click **Add New Database User**
+3. Authentication method: **Password**
+4. Username: `fjduser`
+5. Password: Click **Autogenerate Secure Password** → copy and save this password somewhere
+6. Database User Privileges: **Atlas admin**
+7. Click **Add User**
+
+---
+
+### Step 13 — Allow all IPs
+
+1. In the left menu click **Security → Network Access**
+2. Click **Add IP Address**
+3. Click **Allow Access from Anywhere**
+4. Click **Confirm**
+
+---
+
+### Step 14 — Get your connection string
+
+1. In the left menu click **Database**
+2. Next to your cluster click **Connect**
+3. Click **Drivers**
+4. Driver: **Python** — Version: **3.12 or later**
+5. Copy the connection string — it looks like:
+   ```
+   mongodb+srv://fjduser:<password>@fake-job-detector.xxxxx.mongodb.net/?retryWrites=true&w=majority
+   ```
+6. Replace `<password>` with the actual password you saved in Step 12
+7. Add your database name at the end:
+   ```
+   mongodb+srv://fjduser:YOURPASSWORD@fake-job-detector.xxxxx.mongodb.net/fake_job_detector?retryWrites=true&w=majority
+   ```
+8. Save this full string — you need it in the next phase
+
+---
+
+## PHASE 4 — Deploy Backend on Render
+
+### Step 15 — Create a Render account
+
+1. Go to [render.com](https://render.com)
+2. Click **Get Started**
+3. Sign up with **GitHub** — this links your GitHub account automatically
+
+---
+
+### Step 16 — Create the Backend Web Service
+
+1. In Render dashboard click **New +** → **Web Service**
+2. Click **Connect a repository**
+3. Find and select `fake-job-detector`
+4. Click **Connect**
+
+Now fill in these settings exactly:
+
+| Field | Value |
+|---|---|
+| **Name** | `fake-job-detector-api` |
+| **Region** | Oregon (US West) |
+| **Branch** | `main` |
+| **Root Directory** | `backend` |
+| **Runtime** | `Python 3` |
+| **Build Command** | `pip install -r requirements.txt && python -m nltk.downloader stopwords wordnet punkt omw-1.4` |
+| **Start Command** | `gunicorn --bind 0.0.0.0:$PORT --workers 2 --timeout 120 run:app` |
+| **Instance Type** | `Free` |
+
+---
+
+### Step 17 — Add environment variables on Render
+
+Scroll down to **Environment Variables** section. Click **Add Environment Variable** for each one below:
+
+| Key | Value |
+|---|---|
+| `FLASK_ENV` | `production` |
+| `SECRET_KEY` | Open terminal → run `python -c "import secrets; print(secrets.token_hex(32))"` → paste the result |
+| `JWT_SECRET_KEY` | Run the same command again → paste the NEW result |
+| `MONGO_URI` | Paste the full MongoDB connection string from Step 14 |
+| `MONGO_DB_NAME` | `fake_job_detector` |
+| `MODEL_PATH` | `/opt/render/project/src/ml/models/best_model.joblib` |
+| `VECTORIZER_PATH` | `/opt/render/project/src/ml/models/tfidf_vectorizer.joblib` |
+| `UPLOAD_FOLDER` | `./uploads` |
+| `CORS_ORIGINS` | `https://fake-job-detector-frontend.onrender.com` |
+| `JWT_ACCESS_TOKEN_EXPIRES` | `3600` |
+| `JWT_REFRESH_TOKEN_EXPIRES` | `2592000` |
+| `ADMIN_EMAIL` | `admin@fakejobdetector.com` |
+| `ADMIN_PASSWORD` | `Admin@123456` |
+| `PYTHON_VERSION` | `3.11.0` |
+
+---
+
+### Step 18 — Deploy the backend
+
+Click **Create Web Service**.
+
+Render will now:
+1. Clone your GitHub repo
+2. Install Python packages
+3. Download NLTK data
+4. Start Gunicorn
+
+This takes **4–6 minutes**. Watch the logs at the bottom of the page. You will see:
+
+```
+==> Build successful
+==> Starting service with 'gunicorn ...'
+```
+
+---
+
+### Step 19 — Test the backend is live
+
+Copy your backend URL from the top of the Render page — looks like:
+```
+https://fake-job-detector-api.onrender.com
+```
+
+Open your browser and go to:
+```
+https://fake-job-detector-api.onrender.com/api/dashboard/stats
+```
+
+You should see:
+```json
+{"success": true, "message": "Success", "data": {"total_predictions": 0, ...}}
+```
+
+If you see this — backend is working perfectly.
+
+---
+
+## PHASE 5 — Deploy Frontend on Render
+
+### Step 20 — Create the Frontend Web Service
+
+1. In Render dashboard click **New +** → **Web Service**
+2. Select the same `fake-job-detector` repo
+3. Click **Connect**
+
+Fill in these settings:
+
+| Field | Value |
+|---|---|
+| **Name** | `fake-job-detector-frontend` |
+| **Region** | Oregon (US West) |
+| **Branch** | `main` |
+| **Root Directory** | `frontend` |
+| **Runtime** | `Node` |
+| **Build Command** | `npm install && npm run build` |
+| **Start Command** | `npm start` |
+| **Instance Type** | `Free` |
+
+---
+
+### Step 21 — Add frontend environment variable
+
+In the **Environment Variables** section add only one:
+
+| Key | Value |
+|---|---|
+| `NEXT_PUBLIC_API_URL` | `https://fake-job-detector-api.onrender.com/api` |
+
+---
+
+### Step 22 — Deploy the frontend
+
+Click **Create Web Service**.
+
+This takes **5–8 minutes**. Next.js builds all pages. When done you will see:
+
+```
+==> Build successful
+==> Starting service
+```
+
+Your frontend URL will be:
+```
+https://fake-job-detector-frontend.onrender.com
+```
+
+---
+
+### Step 23 — Update CORS on backend
+
+Now that you know your frontend URL, go back to your backend service on Render:
+
+1. Click **fake-job-detector-api**
+2. Click **Environment** tab
+3. Find `CORS_ORIGINS`
+4. Click **Edit**
+5. Change it to your exact frontend URL:
+   ```
+   https://fake-job-detector-frontend.onrender.com
+   ```
+6. Click **Save Changes**
+
+Render auto-redeploys the backend — takes about 2 minutes.
+
+---
+
+## PHASE 6 — Test Everything is Working
+
+### Step 24 — Full test checklist
+
+Do these in order:
+
+**Test 1 — Home page loads**
+```
+https://fake-job-detector-frontend.onrender.com
+```
+You should see your dark home page with navigation.
+
+**Test 2 — All public pages work**
+- `/about` → About page with 8 sections
+- `/features` → Features page with filter tabs
+- `/faq` → FAQ page with search bar
+- `/contact` → Contact page with your details
+
+**Test 3 — Register an account**
+- Go to `/register`
+- Enter username, email, password
+- Should redirect to `/dashboard`
+
+**Test 4 — Run an analysis**
+- Go to `/analyze`
+- Paste this into the Job Description field:
+  ```
+  URGENT! Make $500 per day working from home! No experience needed! 
+  Send your bank details to apply@gmail.com immediately! Limited spots!
+  ```
+- Click **Run Analysis**
+- Should show FAKE with High Risk
+
+**Test 5 — Check result page**
+- Risk meter, confidence bars, red keywords highlighted, safety tips — all visible
+
+**Test 6 — Check history**
+- Go to `/history` — your analysis should be listed
+
+**Test 7 — Admin login**
+- Log out → Log in with:
+  - Email: `admin@fakejobdetector.com`
+  - Password: `Admin@123456`
+- Go to `/admin` — should show Users, Models, analytics
+
+**Test 8 — Settings page**
+- Go to `/settings` — all 6 tabs should work
+
+---
+
+## Common Problems & Fixes
+
+**Backend build fails with "No module named..."**
+→ Check your `backend/requirements.txt` has all packages listed. Push and Render rebuilds automatically.
+
+**"Model not found" error when analyzing**
+→ Your `.joblib` files are not in Git. Check `.gitignore` — make sure the `*.joblib` lines are commented out. Then:
+```bash
+git add ml/models/best_model.joblib ml/models/tfidf_vectorizer.joblib
+git commit -m "Add model files"
+git push
+```
+Render auto-redeploys.
+
+**Frontend shows blank white page**
+→ Go to Render → frontend service → **Logs** → look for the error. Usually means `NEXT_PUBLIC_API_URL` is wrong. Double-check it matches your backend URL exactly, no trailing slash.
+
+**CORS error in browser console**
+→ Go to Render → backend → Environment → `CORS_ORIGINS` must exactly match your frontend URL including `https://` and no trailing slash.
+
+**MongoDB connection error in backend logs**
+→ Go to MongoDB Atlas → Network Access → confirm `0.0.0.0/0` is listed. Also double-check the connection string has your actual password replacing `<password>`.
+
+**First request takes 30–60 seconds**
+→ This is normal on the free tier. Render spins down free services after 15 minutes of no traffic. The first request wakes it up. All following requests are fast. To fix permanently upgrade to the $7/month paid plan.
+
+---
+
+## Your Final Live URLs
+
+| | URL |
+|---|---|
+| **Your live website** | `https://fake-job-detector-frontend.onrender.com` |
+| **Backend API** | `https://fake-job-detector-api.onrender.com/api` |
+| **GitHub repo** | `https://github.com/YourUsername/fake-job-detector` |
+| **MongoDB Atlas** | Atlas dashboard at mongodb.com |
+
+---
+
+## Every Time You Make Changes
+
+Any time you edit code, just run:
+
+```bash
+git add .
+git commit -m "describe what you changed"
+git push
+```
+
+Render automatically detects the push and redeploys both services within 3–5 minutes. No manual action needed.

@@ -1,0 +1,54 @@
+{
+  "model_name": "Linear SVM",
+  "accuracy": 0.9932885906040269,
+  "precision": 0.9806451612903225,
+  "recall": 0.8786127167630058,
+  "f1_score": 0.926829268292683,
+  "roc_auc": 0.9930900820255504,
+  "cross_val_mean": 0.8658204682948231,
+  "cross_val_std": 0.016468805325907443,
+  "training_time_seconds": 8.79,
+  "prediction_time_ms": 44.34,
+  "training_samples": 14304,
+  "test_samples": 3576,
+  "confusion_matrix": {
+    "matrix": [
+      [
+        3400,
+        3
+      ],
+      [
+        21,
+        152
+      ]
+    ]
+  },
+  "classification_report": {
+    "0": {
+      "precision": 0.9938614440222158,
+      "recall": 0.9991184249191889,
+      "f1-score": 0.9964830011723329,
+      "support": 3403.0
+    },
+    "1": {
+      "precision": 0.9806451612903225,
+      "recall": 0.8786127167630058,
+      "f1-score": 0.926829268292683,
+      "support": 173.0
+    },
+    "accuracy": 0.9932885906040269,
+    "macro avg": {
+      "precision": 0.9872533026562691,
+      "recall": 0.9388655708410973,
+      "f1-score": 0.9616561347325079,
+      "support": 3576.0
+    },
+    "weighted avg": {
+      "precision": 0.9932220656909468,
+      "recall": 0.9932885906040269,
+      "f1-score": 0.9931132875850345,
+      "support": 3576.0
+    }
+  },
+  "feature_count": 50000
+}
